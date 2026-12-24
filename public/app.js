@@ -968,16 +968,18 @@ function renderBoard(game) {
     slotsLayer.appendChild(slotEl);
   }
 
-  // Auto-fit scale & center transform inside viewport
+  // Auto-fit scale & center transform strictly inside the unobstructed board-viewport
+  const arena = $('table-arena');
+  if (arena) {
+    arena.classList.toggle('two-player', game.players.length <= 2);
+  }
   const rect = viewport.getBoundingClientRect();
-  const padX = game.players.length >= 3 ? 210 : 60;
-  const padY = game.players.length === 4 || game.players.length === 2 ? 120 : 50;
-  const availW = Math.max(220, rect.width - padX);
-  const availH = Math.max(180, rect.height - padY);
+  const availW = Math.max(120, rect.width - 24);
+  const availH = Math.max(120, rect.height - 24);
 
-  const bw = layout.bounds.width + 64;
-  const bh = layout.bounds.height + 64;
-  const scale = Math.max(0.32, Math.min(1.08, Math.min(availW / bw, availH / bh)));
+  const bw = layout.bounds.width + 32;
+  const bh = layout.bounds.height + 32;
+  const scale = Math.max(0.24, Math.min(1.08, Math.min(availW / bw, availH / bh)));
   const centerX = (layout.bounds.minX + layout.bounds.maxX) / 2;
   const centerY = (layout.bounds.minY + layout.bounds.maxY) / 2;
 

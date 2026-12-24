@@ -257,20 +257,15 @@
       </header>
 
       <!-- Main Table Area -->
-      <div class="table-arena">
-        <!-- Opponent Seats (positioned around edges) -->
-        <div id="seat-north" class="opponent-seat seat-north empty"></div>
-        <div id="seat-west" class="opponent-seat seat-west empty"></div>
-        <div id="seat-east" class="opponent-seat seat-east empty"></div>
-
-        <!-- Live Open-End Sum Plaque -->
-        <div id="ends-readout" class="ends-readout" aria-live="polite">
-          <span class="ends-label">ENDS</span>
-          <span id="ends-formula" class="ends-formula">—</span>
-          <span id="ends-sum" class="ends-sum">0</span>
+      <div id="table-arena" class="table-arena">
+        <!-- Opponent Seats (edge-positioned on desktop, top bar on mobile) -->
+        <div class="opponents-row">
+          <div id="seat-west" class="opponent-seat seat-west empty"></div>
+          <div id="seat-north" class="opponent-seat seat-north empty"></div>
+          <div id="seat-east" class="opponent-seat seat-east empty"></div>
         </div>
 
-        <!-- Central Board Viewport -->
+        <!-- Central Board Viewport (100% unobstructed from score plaques) -->
         <div id="board-viewport" class="board-viewport">
           <div id="board-stage" class="board-stage">
             <div id="board-tiles-layer" class="board-tiles-layer"></div>
@@ -281,11 +276,18 @@
           </div>
         </div>
 
+        <!-- Live Open-End Sum Plaque & Action Ticker -->
+        <div class="board-status-row">
+          <div id="ends-readout" class="ends-readout" aria-live="polite">
+            <span class="ends-label">ENDS</span>
+            <span id="ends-formula" class="ends-formula">—</span>
+            <span id="ends-sum" class="ends-sum">0</span>
+          </div>
+          <div id="action-banner" class="action-banner" aria-live="polite"></div>
+        </div>
+
         <!-- Floating Celebratory Score Burst -->
         <div id="score-burst-layer" class="score-burst-layer" aria-hidden="true"></div>
-
-        <!-- Live Action Ticker Toast -->
-        <div id="action-banner" class="action-banner" aria-live="polite"></div>
 
         <!-- Collapsible Move History Drawer -->
         <aside id="history-drawer" class="history-drawer" aria-label="Move log">

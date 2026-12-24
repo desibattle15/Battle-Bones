@@ -1023,14 +1023,24 @@ input[type='text']:focus {
   color: var(--brass-bright);
 }
 
-/* Central board viewport */
+.opponents-row,
+.board-status-row {
+  display: contents;
+}
+
+/* Central board viewport (kept clear of opponent plaques & banners) */
 .board-viewport {
   position: absolute;
-  inset: 58px 16px 14px 16px;
+  inset: 98px 176px 46px 176px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  z-index: 4;
+}
+
+.table-arena.two-player .board-viewport {
+  inset: 98px 20px 46px 20px;
 }
 
 .board-stage {
@@ -1554,7 +1564,7 @@ body:not(.ebony-pips) .pip-val-6 .pip { background: var(--pip-6); }
 .player-hand {
   display: flex;
   align-items: flex-end;
-  justify-content: center;
+  justify-content: safe center;
   gap: 10px;
   max-width: 100%;
   overflow-x: auto;
@@ -1925,10 +1935,137 @@ body:not(.ebony-pips) .pip-val-6 .pip { background: var(--pip-6); }
     padding: 12px;
   }
 
+  .game-top-bar {
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .top-bar-left,
+  .top-bar-right {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 5px;
+  }
+
+  .top-bar-left::-webkit-scrollbar,
+  .top-bar-right::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Stack opponent strip ABOVE board & status strip BELOW board — zero overlap! */
+  .table-arena {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 4px 4px;
+  }
+
+  .opponents-row {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 6px;
+    flex-shrink: 0;
+    width: 100%;
+  }
+
+  .opponent-seat {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 180px;
+  }
+
+  .opp-card {
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    padding: 5px 8px;
+    gap: 3px;
+    border-radius: 10px;
+  }
+
+  .opp-top {
+    gap: 4px;
+  }
+
+  .opp-name {
+    font-size: 0.75rem;
+    max-width: 68px;
+  }
+
+  .opp-score {
+    font-size: 0.84rem;
+  }
+
+  .mini-back {
+    width: 6px;
+    height: 11px;
+  }
+
+  .opp-count-label {
+    font-size: 0.64rem;
+  }
+
+  .board-viewport,
+  .table-arena.two-player .board-viewport {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+
+  .board-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex-shrink: 0;
+    width: 100%;
+    padding: 0 4px 2px;
+  }
+
+  .ends-readout {
+    position: relative;
+    top: auto;
+    left: auto;
+    bottom: auto;
+    padding: 4px 9px;
+    gap: 6px;
+    border-radius: 10px;
+  }
+
+  .ends-formula {
+    font-size: 0.72rem;
+  }
+
+  .ends-sum {
+    font-size: 0.88rem;
+  }
+
+  .action-banner {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    transform: none;
+    font-size: 0.72rem;
+    padding: 4px 10px;
+    max-width: 100%;
+  }
+
   .player-dock {
     grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 8px 10px 10px;
+    gap: 4px;
+    padding: 7px 8px 8px;
     min-height: auto;
   }
 
@@ -1936,31 +2073,40 @@ body:not(.ebony-pips) .pip-val-6 .pip { background: var(--pip-6); }
     justify-content: space-between;
   }
 
+  .player-hand {
+    padding: 18px 10px 6px;
+    gap: 7px;
+  }
+
   .dock-right {
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     width: 100%;
+    gap: 8px;
   }
 
-  .opp-card {
-    min-width: 108px;
-    padding: 6px 8px;
+  .dock-action {
+    min-width: 104px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
   }
 
-  .seat-west { left: 6px; top: 34%; }
-  .seat-east { right: 6px; top: 34%; }
-  .seat-north { top: 8px; }
-  .ends-readout { top: auto; bottom: 38px; left: 8px; padding: 5px 10px; }
   .room-chip-action { display: none; }
 }
 
 @media (max-width: 520px) {
-  .wood-rail-frame { border-width: 6px; }
+  .screen-game { padding: 4px; }
+  .wood-rail-frame { border-width: 5px; }
+  .top-bar-right { gap: 4px; }
+  .top-bar-right .btn-icon-pill.compact { padding: 4px 7px; font-size: 0.7rem; }
   .parlor-card { padding: 26px 20px 20px; }
   .brand-header h1 { font-size: 2.1rem; }
   .domino-tile.size-hand.orient-vertical { width: 42px; height: 82px; }
   .domino-tile.size-hand .pip { width: 7px; height: 7px; }
+  .self-plaque { padding: 6px 9px; gap: 8px; }
+  .self-avatar { width: 30px; height: 30px; font-size: 0.95rem; }
+  .boneyard-chip { padding: 6px 9px; }
   .emote-bar { display: none; }
 }
 
