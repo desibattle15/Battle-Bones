@@ -22,6 +22,8 @@ const appState = {
   lastTurnSeat: null,
   colorPips: true,
   hintsEnabled: true,
+  slamArmed: false,
+  pendingSlamOrder: null,
   speakingIds: new Set(),
   pendingJoinAfterConnect: null,
   boardResizeObserver: null,
@@ -401,7 +403,7 @@ function triggerScoreBurst(points, subtitle = '') {
   if (!layer) return;
   const el = document.createElement('div');
   el.className = 'score-burst';
-  el.textContent = `+${points}`;
+  el.textContent = typeof points === 'number' ? `+${points}` : String(points);
   if (subtitle) {
     const sub = document.createElement('span');
     sub.className = 'burst-sub';
@@ -412,6 +414,17 @@ function triggerScoreBurst(points, subtitle = '') {
   setTimeout(() => el.remove(), 1600);
 }
 
+function triggerTableShake() {
+  const vp = $('board-viewport');
+  if (!vp) return;
+  vp.classList.remove('slam-shake');
+  // Force reflow so back-to-back slams re-trigger the shake animation
+  void vp.offsetWidth;
+  vp.classList.add('slam-shake');
+  clearTimeout(vp._slamTimer);
+  vp._slamTimer = setTimeout(() => vp.classList.remove('slam-shake'), 520);
+}
+
 function processActionEffects(game) {
   const act = game.lastAction;
   const isNewAction = act && act.timestamp && act.timestamp !== appState.lastActionTimestamp;
@@ -419,10 +432,26 @@ function processActionEffects(game) {
   if (isNewAction) {
     appState.lastActionTimestamp = act.timestamp;
     if (act.type === 'play') {
-      sound.playClack(act.tile?.isDouble);
+      if (act.slam) {
+        sound.playSlam(act.tile?.isDouble);
+        appState.pendingSlamOrder = game.board?.moveCount ?? null;
+        triggerTableShake();
+        setTimeout(() => {
+          if (appState.pendingSlamOrder === game.board?.moveCount) {
+            appState.pendingSlamOrder = null;
+          }
+        }, 620);
+      } else {
+        sound.playClack(act.tile?.isDouble);
+      }
       if (act.points > 0) {
         sound.playScore(act.points);
-        triggerScoreBurst(act.points, `${act.playerName} · Ends = ${act.sum}`);
+        triggerScoreBurst(
+          act.points,
+          `${act.slam ? 'SLAM! · ' : ''}${act.playerName} · Ends = ${act.sum}`
+        );
+      } else if (act.slam) {
+        triggerScoreBurst('SLAM!', `${act.playerName} shook the table`);
       }
     } else if (act.type === 'draw') {
       sound.playDraw();
@@ -780,13 +809,14 @@ function renderActionBanner(game) {
   if (act.type === 'round_start') {
     banner.textContent = `Round ${act.round} · ${act.playerName} opens${act.requiredTileId ? ` with [${act.requiredTileId.replace('-', '|')}]` : ''}`;
   } else if (act.type === 'play') {
+    const verb = act.slam ? 'SLAMMED' : 'played';
     if (act.points > 0) {
-      banner.textContent = `${act.playerName} played [${act.tile.a}|${act.tile.b}] · Ends ${act.sum} · +${act.points} pts!`;
+      banner.textContent = `${act.playerName} ${verb} [${act.tile.a}|${act.tile.b}] · Ends ${act.sum} · +${act.points} pts!`;
       banner.classList.add('scoring');
     } else if (act.blockedByMinStart) {
-      banner.textContent = `${act.playerName} played [${act.tile.a}|${act.tile.b}] · Ends ${act.sum} · Need 10+ to get on board`;
+      banner.textContent = `${act.playerName} ${verb} [${act.tile.a}|${act.tile.b}] · Ends ${act.sum} · Need 10+ to get on board`;
     } else {
-      banner.textContent = `${act.playerName} played [${act.tile.a}|${act.tile.b}] · Ends ${act.sum}`;
+      banner.textContent = `${act.playerName} ${verb} [${act.tile.a}|${act.tile.b}] · Ends ${act.sum}`;
     }
   } else if (act.type === 'draw') {
     banner.textContent = `${act.playerName} drew a tile (${act.boneyardCount} left)`;
@@ -823,13 +853,30 @@ function renderBoard(game) {
   const hasRoot = Boolean(game.board && game.board.root);
   emptyPrompt.classList.toggle('hidden', hasRoot || game.currentTurn === game.viewerSeat);
 
-  // Place tiles
+  // Place tiles (with bone-rattle & shockwave when a SLAM lands!)
   const newestOrder = game.board ? game.board.moveCount : -1;
+  const slamActive = appState.pendingSlamOrder !== null && appState.pendingSlamOrder === newestOrder;
+  const slamTile = slamActive ? layout.placements.find((p) => p.order === newestOrder) : null;
+
   for (const p of layout.placements) {
+    const isNewest = p.order === newestOrder;
     const wrap = document.createElement('div');
-    wrap.className = 'board-tile-wrap';
+    wrap.className = `board-tile-wrap${slamActive && !isNewest ? ' is-rattling' : ''}`;
     wrap.style.left = `${p.cx}px`;
     wrap.style.top = `${p.cy}px`;
+
+    if (slamActive && !isNewest && slamTile) {
+      const dist = Math.hypot(p.cx - slamTile.cx, p.cy - slamTile.cy);
+      const strength = Math.max(0.35, 1 - dist / 460);
+      const rx = ((Math.random() * 2 - 1) * 5 * strength).toFixed(1);
+      const ry = ((6 + Math.random() * 6) * strength).toFixed(1);
+      const rr = ((Math.random() * 2 - 1) * 9 * strength).toFixed(1);
+      const delay = Math.min(130, Math.round(dist * 0.25));
+      wrap.style.setProperty('--rx', `${rx}px`);
+      wrap.style.setProperty('--ry', `${ry}px`);
+      wrap.style.setProperty('--rr', `${rr}deg`);
+      wrap.style.setProperty('--slam-delay', `${delay}ms`);
+    }
 
     const tileEl = createDominoEl({
       p1: p.pips[0],
@@ -837,10 +884,19 @@ function renderBoard(game) {
       vertical: p.vertical,
       size: 'board',
       isSpinner: p.isSpinner,
-      isNew: p.order === newestOrder,
+      isNew: isNewest && !slamActive,
+      extraClass: isNewest && slamActive ? 'is-slammed' : '',
     });
     wrap.appendChild(tileEl);
     tilesLayer.appendChild(wrap);
+  }
+
+  if (slamTile) {
+    const wave = document.createElement('div');
+    wave.className = 'slam-shockwave';
+    wave.style.left = `${slamTile.cx}px`;
+    wave.style.top = `${slamTile.cy}px`;
+    tilesLayer.appendChild(wave);
   }
 
   // Highlight legal placement slots for the currently selected (or dragged) tile
@@ -856,7 +912,7 @@ function renderBoard(game) {
     const showHints = appState.hintsEnabled;
     const slotEl = document.createElement('button');
     slotEl.type = 'button';
-    slotEl.className = `drop-slot${showHints && matchingMove.points > 0 ? ' is-scoring' : ''}`;
+    slotEl.className = `drop-slot${showHints && matchingMove.points > 0 ? ' is-scoring' : ''}${appState.slamArmed ? ' is-slam-armed' : ''}`;
     slotEl.style.left = `${slot.cx}px`;
     slotEl.style.top = `${slot.cy}px`;
     slotEl.style.width = `${slot.w}px`;
@@ -928,10 +984,20 @@ function renderBoard(game) {
   stage.style.transform = `scale(${scale.toFixed(3)}) translate(${(-centerX).toFixed(1)}px, ${(-centerY).toFixed(1)}px)`;
 }
 
+function updateSlamButton() {
+  const btn = $('btn-slam-toggle');
+  if (!btn) return;
+  btn.textContent = appState.slamArmed ? 'SLAM: ARMED!' : 'SLAM!';
+  btn.classList.toggle('armed', appState.slamArmed);
+}
+
 function submitPlay(tileId, dir) {
+  const slam = appState.slamArmed;
+  appState.slamArmed = false;
   appState.selectedTileId = null;
   appState.draggingTileId = null;
-  sendMsg({ type: 'play_tile', tileId, dir });
+  updateSlamButton();
+  sendMsg({ type: 'play_tile', tileId, dir, slam });
 }
 
 function renderPlayerDock(game) {
@@ -939,6 +1005,9 @@ function renderPlayerDock(game) {
   if (!me) return;
 
   const isMyTurn = game.phase === 'playing' && game.currentTurn === game.viewerSeat;
+  if (!isMyTurn && appState.slamArmed) {
+    appState.slamArmed = false;
+  }
   $('self-name').textContent = me.name;
   $('self-avatar').textContent = (me.name || 'P').charAt(0).toUpperCase();
   $('self-score').textContent = String(me.score);
@@ -971,6 +1040,9 @@ function renderPlayerDock(game) {
   $('boneyard-count').textContent = String(game.boneyardCount);
 
   // Action buttons
+  const canPlayMove = isMyTurn && (game.legalMoves || []).length > 0;
+  $('btn-slam-toggle').classList.toggle('hidden', !canPlayMove);
+  updateSlamButton();
   $('btn-draw-tile').classList.toggle('hidden', !game.canDraw);
   $('btn-pass-turn').classList.toggle('hidden', !game.canPass);
 
@@ -1549,6 +1621,12 @@ function initEvents() {
   });
 
   // In-game action buttons
+  $('btn-slam-toggle').addEventListener('click', () => {
+    sound.playSelect();
+    appState.slamArmed = !appState.slamArmed;
+    updateSlamButton();
+    if (appState.game) renderBoard(appState.game);
+  });
   $('btn-draw-tile').addEventListener('click', () => sendMsg({ type: 'draw_tile' }));
   $('btn-pass-turn').addEventListener('click', () => sendMsg({ type: 'pass_turn' }));
   $('btn-next-round').addEventListener('click', () => sendMsg({ type: 'next_round' }));
@@ -1570,7 +1648,18 @@ function initEvents() {
 
     if (e.key === 'Escape') {
       appState.selectedTileId = null;
+      appState.slamArmed = false;
+      updateSlamButton();
       renderPlayerDock(appState.game);
+      renderBoard(appState.game);
+    } else if (
+      (e.key === 's' || e.key === 'S') &&
+      appState.game.currentTurn === appState.game.viewerSeat &&
+      (appState.game.legalMoves || []).length > 0
+    ) {
+      sound.playSelect();
+      appState.slamArmed = !appState.slamArmed;
+      updateSlamButton();
       renderBoard(appState.game);
     } else if ((e.key === 'd' || e.key === 'D') && appState.game.canDraw) {
       sendMsg({ type: 'draw_tile' });

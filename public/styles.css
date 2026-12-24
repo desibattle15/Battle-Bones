@@ -2130,4 +2130,96 @@ body:not(.ebony-pips) .pip-val-6 .pip { background: var(--pip-6); }
   text-align: center;
 }
 
+/* ================= SLAM PLAY & TABLE SHAKE ================= */
+.btn-slam {
+  background: rgba(212, 82, 54, 0.22);
+  color: #ffd7cc;
+  border: 1.5px solid rgba(235, 112, 78, 0.55);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: transform 0.12s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.btn-slam:hover:not(:disabled) {
+  background: rgba(226, 92, 60, 0.36);
+  transform: translateY(-1px);
+}
+
+.btn-slam.armed {
+  background: linear-gradient(180deg, #f59e0b 0%, #c2410c 100%);
+  color: #fff8eb;
+  border-color: #fde68a;
+  box-shadow: 0 0 18px rgba(245, 130, 32, 0.55), 0 3px 0 #7c2d12;
+  animation: slamArmPulse 0.85s ease-in-out infinite alternate;
+}
+
+.drop-slot.is-slam-armed {
+  border-color: #fb923c !important;
+  background: rgba(245, 110, 42, 0.28) !important;
+  box-shadow: 0 0 22px rgba(249, 115, 22, 0.55) !important;
+}
+
+.board-viewport.slam-shake {
+  animation: tableSlamShake 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.board-tile-wrap.is-rattling {
+  animation: boneRattle 0.44s cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation-delay: var(--slam-delay, 0ms);
+}
+
+.domino-tile.is-slammed {
+  animation: slamImpact 0.34s cubic-bezier(0.16, 1.35, 0.35, 1) !important;
+}
+
+.slam-shockwave {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid rgba(251, 191, 36, 0.85);
+  box-shadow: 0 0 20px rgba(249, 115, 22, 0.65);
+  transform: translate(-50%, -50%) scale(0.4);
+  pointer-events: none;
+  z-index: 30;
+  animation: shockwaveExpand 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slamArmPulse {
+  from { box-shadow: 0 0 12px rgba(245, 130, 32, 0.45), 0 3px 0 #7c2d12; }
+  to { box-shadow: 0 0 24px rgba(251, 191, 36, 0.8), 0 3px 0 #7c2d12; }
+}
+
+@keyframes tableSlamShake {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+  12%  { transform: translate3d(-7px, 6px, 0) rotate(-0.55deg); }
+  26%  { transform: translate3d(7px, -5px, 0) rotate(0.5deg); }
+  40%  { transform: translate3d(-5px, 4px, 0) rotate(-0.35deg); }
+  55%  { transform: translate3d(4px, -3px, 0) rotate(0.25deg); }
+  72%  { transform: translate3d(-2px, 2px, 0) rotate(-0.12deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+@keyframes boneRattle {
+  0%   { transform: translate(-50%, -50%) rotate(0deg); }
+  22%  { transform: translate(calc(-50% + var(--rx, 2px)), calc(-50% - var(--ry, 7px))) rotate(var(--rr, 4deg)); }
+  48%  { transform: translate(calc(-50% - var(--rx, 2px) * 0.5), calc(-50% + var(--ry, 3px) * 0.4)) rotate(calc(var(--rr, 4deg) * -0.55)); }
+  74%  { transform: translate(-50%, calc(-50% - var(--ry, 2px) * 0.25)) rotate(calc(var(--rr, 4deg) * 0.28)); }
+  100% { transform: translate(-50%, -50%) rotate(0deg); }
+}
+
+@keyframes slamImpact {
+  0%   { transform: scale(1.68) translateY(-18px); opacity: 0.78; filter: drop-shadow(0 26px 26px rgba(0, 0, 0, 0.75)); }
+  55%  { transform: scale(0.95) translateY(2px); opacity: 1; }
+  80%  { transform: scale(1.03) translateY(-1px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes shockwaveExpand {
+  0%   { transform: translate(-50%, -50%) scale(0.45); opacity: 0.95; }
+  100% { transform: translate(-50%, -50%) scale(3.4); opacity: 0; }
+}
+
+
 

@@ -672,4 +672,27 @@ test('Spectators watch with hidden hands, join Got Next queue, and low scorer ro
   }
 });
 
+test('playTile slam option records slam flag and logs SLAMMED in history', () => {
+  const match = createMatch(
+    [
+      { id: 'p0', name: 'Maya', isBot: false },
+      { id: 'p1', name: 'Leo', isBot: false },
+    ],
+    { targetScore: 150, highestDoubleOpens: false }
+  );
+
+  match.board = createEmptyBoard();
+  match.currentTurn = 0;
+  match.requiredTileId = null;
+  match.players[0].hand = [tile(5, 5), tile(1, 2)];
+
+  const action = playTile(match, 0, '5-5', 'center', { slam: true });
+  assert.equal(action.slam, true);
+  assert.equal(action.points, 10);
+  const lastLog = match.history[match.history.length - 1];
+  assert.equal(lastLog.slam, true);
+  assert.ok(lastLog.text.includes('SLAMMED'));
+});
+
+
 

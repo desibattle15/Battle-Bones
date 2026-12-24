@@ -103,6 +103,62 @@ class SoundEngine {
     thump.stop(now + 0.095);
   }
 
+  // Heavy dramatic domino slam with table boom and neighboring bone rattle
+  playSlam(isDouble = false) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1. Deep wooden table boom
+    const boom = ctx.createOscillator();
+    const bGain = ctx.createGain();
+    boom.type = 'sine';
+    boom.frequency.setValueAtTime(isDouble ? 155 : 138, now);
+    boom.frequency.exponentialRampToValueAtTime(34, now + 0.24);
+    bGain.gain.setValueAtTime(0.55, now);
+    bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    boom.connect(bGain);
+    bGain.connect(ctx.destination);
+    boom.start(now);
+    boom.stop(now + 0.3);
+
+    // 2. Crisp loud ivory impact crack
+    const crackSize = Math.floor(ctx.sampleRate * 0.065);
+    const crackBuf = ctx.createBuffer(1, crackSize, ctx.sampleRate);
+    const crackData = crackBuf.getChannelData(0);
+    for (let i = 0; i < crackSize; i++) {
+      crackData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (crackSize * 0.14));
+    }
+    const crack = ctx.createBufferSource();
+    crack.buffer = crackBuf;
+    const cFilter = ctx.createBiquadFilter();
+    cFilter.type = 'bandpass';
+    cFilter.frequency.setValueAtTime(isDouble ? 2700 : 2250, now);
+    cFilter.Q.setValueAtTime(1.8, now);
+    const cGain = ctx.createGain();
+    cGain.gain.setValueAtTime(0.52, now);
+    cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    crack.connect(cFilter);
+    cFilter.connect(cGain);
+    cGain.connect(ctx.destination);
+    crack.start(now);
+
+    // 3. Subtle secondary rattle of bones settling on the table
+    [0.09, 0.145, 0.205].forEach((offset, idx) => {
+      const rOsc = ctx.createOscillator();
+      const rGain = ctx.createGain();
+      rOsc.type = 'triangle';
+      rOsc.frequency.setValueAtTime(1150 + idx * 180 + Math.random() * 140, now + offset);
+      rOsc.frequency.exponentialRampToValueAtTime(420, now + offset + 0.025);
+      rGain.gain.setValueAtTime(0.065 - idx * 0.015, now + offset);
+      rGain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.03);
+      rOsc.connect(rGain);
+      rGain.connect(ctx.destination);
+      rOsc.start(now + offset);
+      rOsc.stop(now + offset + 0.035);
+    });
+  }
+
   // Soft shuffle/slide when drawing from boneyard
   playDraw() {
     const ctx = this.ensureContext();

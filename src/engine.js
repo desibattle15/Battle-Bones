@@ -714,7 +714,7 @@ function finalizeRound(state, reason, winnerSeat) {
   }
 }
 
-export function playTile(state, seatIndex, tileId, dir) {
+export function playTile(state, seatIndex, tileId, dir, options = {}) {
   if (state.phase !== 'playing') {
     throw new Error('Cannot play tile when round is not active');
   }
@@ -730,6 +730,7 @@ export function playTile(state, seatIndex, tileId, dir) {
     throw new Error(`Opening lead must be [${state.requiredTileId.replace('-', '|')}]`);
   }
 
+  const slam = Boolean(options && options.slam);
   const tile = player.hand[tileIdx];
   const { board, score } = applyPlacement(state.board, tile, dir, seatIndex, state.rules);
 
@@ -755,6 +756,7 @@ export function playTile(state, seatIndex, tileId, dir) {
     tileId: tile.id,
     tile: { ...tile },
     dir,
+    slam,
     sum: score.sum,
     points: effScore.points,
     rawPoints: score.points,
@@ -763,15 +765,17 @@ export function playTile(state, seatIndex, tileId, dir) {
     timestamp: Date.now(),
   };
 
+  const verb = slam ? 'SLAMMED' : 'played';
   pushHistory(state, {
     type: 'play',
     seatIndex,
     points: effScore.points,
+    slam,
     text: effScore.points > 0
-      ? `${player.name} played [${tile.a}|${tile.b}] → ends ${score.sum} · +${effScore.points}!`
+      ? `${player.name} ${verb} [${tile.a}|${tile.b}] → ends ${score.sum} · +${effScore.points}!`
       : effScore.blockedByMinStart
-        ? `${player.name} played [${tile.a}|${tile.b}] → ends ${score.sum} (need 10+ to get on board)`
-        : `${player.name} played [${tile.a}|${tile.b}] (ends ${score.sum})`,
+        ? `${player.name} ${verb} [${tile.a}|${tile.b}] → ends ${score.sum} (need 10+ to get on board)`
+        : `${player.name} ${verb} [${tile.a}|${tile.b}] (ends ${score.sum})`,
   });
 
   // Immediate win on target score during play!

@@ -821,7 +821,13 @@ export class RoomManager {
         const ctx = this.getPlayerContext(ws);
         if (!ctx || !ctx.room.match) return;
         try {
-          playTile(ctx.room.match, ctx.seatIndex, String(msg.tileId), String(msg.dir));
+          playTile(
+            ctx.room.match,
+            ctx.seatIndex,
+            String(msg.tileId),
+            String(msg.dir),
+            { slam: Boolean(msg.slam) }
+          );
           this.broadcastRoomState(ctx.room);
           this.scheduleBotTurnIfNeeded(ctx.room);
         } catch (err) {
