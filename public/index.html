@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Five Up — Online Multiplayer All Fives Dominoes</title>
+  <meta name="description" content="Play real-time online All Fives (Muggins) Dominoes with up to 4 players or smart AI bots. Score multiples of 5 with classic 4-way spinner rules." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%23f7f0df' stroke='%23b8a885' stroke-width='2'/%3E%3Ccircle cx='9' cy='9' r='2.6' fill='%231c4e9c'/%3E%3Ccircle cx='23' cy='9' r='2.6' fill='%231c4e9c'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23a6262e'/%3E%3Ccircle cx='9' cy='23' r='2.6' fill='%231c4e9c'/%3E%3Ccircle cx='23' cy='23' r='2.6' fill='%231c4e9c'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- Subtle SVG felt grain definition -->
+    <svg class="sr-only" aria-hidden="true">
+      <defs>
+        <filter id="felt-noise">
+          <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+      </defs>
+    </svg>
+
+    <!-- Table Felt Backdrop -->
+    <div class="table-surface" aria-hidden="true">
+      <div class="felt-texture"></div>
+      <div class="lamp-pool"></div>
+      <div class="wood-rail-frame"></div>
+    </div>
+
+    <!-- HOME / WELCOME SCREEN -->
+    <main id="screen-home" class="screen screen-home active">
+      <div class="home-decor" aria-hidden="true">
+        <div class="decor-tile decor-1"></div>
+        <div class="decor-tile decor-2"></div>
+        <div class="decor-tile decor-3"></div>
+        <div class="decor-tile decor-4"></div>
+      </div>
+
+      <section class="parlor-card">
+        <header class="brand-header">
+          <div class="brand-mark" aria-hidden="true">
+            <span class="mini-pip"></span><span class="mini-pip"></span>
+            <span class="mini-pip center"></span>
+            <span class="mini-pip"></span><span class="mini-pip"></span>
+          </div>
+          <h1>Five Up</h1>
+          <p class="brand-tagline">Online All Fives Dominoes · Up to 4 Players</p>
+        </header>
+
+        <div class="home-form">
+          <label class="field-group" for="input-player-name">
+            <span class="field-label">Your Name</span>
+            <input
+              id="input-player-name"
+              type="text"
+              maxlength="18"
+              placeholder="Enter your name"
+              autocomplete="nickname"
+            />
+          </label>
+
+          <div class="home-actions">
+            <button id="btn-create-room" class="btn btn-primary btn-lg" type="button">
+              Create Private Table
+            </button>
+
+            <div class="divider-row"><span>or join a friend</span></div>
+
+            <div class="join-row">
+              <input
+                id="input-room-code"
+                type="text"
+                maxlength="4"
+                placeholder="CODE"
+                aria-label="4-letter room code"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button id="btn-join-room" class="btn btn-secondary" type="button">Join</button>
+            </div>
+
+            <button id="btn-quick-solo" class="btn btn-ghost btn-block" type="button">
+              Quick Game vs 3 Bots
+            </button>
+          </div>
+        </div>
+
+        <footer class="home-footer">
+          <button id="btn-home-rules" class="link-btn" type="button">How to Score Multiples of 5</button>
+          <span class="dot-sep">·</span>
+          <span id="conn-status-home" class="conn-indicator">Connecting…</span>
+        </footer>
+      </section>
+    </main>
+
+    <!-- LOBBY SCREEN -->
+    <main id="screen-lobby" class="screen screen-lobby">
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <button id="btn-lobby-leave" class="btn-icon-text" type="button" title="Leave room">
+            ← Leave
+          </button>
+          <div class="room-chip" id="btn-copy-code-lobby" role="button" tabindex="0" title="Click to copy invite link">
+            <span class="room-chip-label">ROOM</span>
+            <span id="lobby-room-code" class="room-chip-code">----</span>
+            <span class="room-chip-action">Copy Link</span>
+          </div>
+        </div>
+        <div class="top-bar-right">
+          <button id="btn-mic-toggle-lobby" class="btn-icon-pill" type="button" title="Toggle microphone voice chat">Mic: Off</button>
+          <button id="btn-lobby-rules" class="btn-icon-pill" type="button">Rules</button>
+          <button id="btn-sound-toggle-lobby" class="btn-icon-pill" type="button" aria-label="Toggle sound">Sound: On</button>
+        </div>
+      </header>
+
+      <div class="lobby-layout">
+        <section class="lobby-panel seats-panel">
+          <div class="panel-head">
+            <h2>Table Seats</h2>
+            <span id="lobby-seat-count" class="count-badge">1 / 4</span>
+          </div>
+          <p class="panel-hint">Up to 4 players. Empty seats can be filled with AI bots.</p>
+
+          <div id="lobby-seats-grid" class="seats-grid">
+            <!-- Populated by app.js -->
+          </div>
+
+          <div id="lobby-host-bot-controls" class="bot-controls">
+            <button id="btn-add-smart-bot" class="btn btn-secondary btn-sm" type="button">+ Smart Bot</button>
+            <button id="btn-add-casual-bot" class="btn btn-ghost btn-sm" type="button">+ Casual Bot</button>
+          </div>
+
+          <div id="lobby-waitlist-wrap" class="waitlist-wrap hidden">
+            <div class="waitlist-head">
+              <span class="waitlist-title">Watching / Got Next</span>
+              <span id="lobby-waitlist-count" class="count-badge">0</span>
+            </div>
+            <div id="lobby-waitlist-chips" class="waitlist-chips"></div>
+            <button id="btn-lobby-waitlist" class="btn btn-primary btn-sm hidden" type="button">I Got Next</button>
+          </div>
+        </section>
+
+        <section class="lobby-panel rules-panel">
+          <div class="panel-head">
+            <h2>House Rules</h2>
+            <span id="lobby-host-badge" class="host-tag">Host Controls</span>
+          </div>
+
+          <div class="rule-row">
+            <label for="rule-target-score">Target Score</label>
+            <select id="rule-target-score" class="select-control">
+              <option value="100">100 pts (Quick)</option>
+              <option value="150" selected>150 pts (Classic)</option>
+              <option value="200">200 pts</option>
+              <option value="250">250 pts</option>
+              <option value="300">300 pts (Marathon)</option>
+            </select>
+          </div>
+
+          <div class="rule-row">
+            <label for="rule-hand-size">Tiles per Hand</label>
+            <select id="rule-hand-size" class="select-control">
+              <option value="auto" selected>Classic (7p2 / 5p3–4)</option>
+              <option value="5">Always 5 (with Boneyard)</option>
+              <option value="7">Always 7 (Full Deal)</option>
+            </select>
+          </div>
+
+          <label class="rule-toggle">
+            <div>
+              <span class="toggle-title">4-Way Spinner</span>
+              <span class="toggle-desc">First double opens top &amp; bottom arms once flanked</span>
+            </div>
+            <input id="rule-four-way" type="checkbox" checked />
+          </label>
+
+          <label class="rule-toggle" id="rule-team-row">
+            <div>
+              <span class="toggle-title">2v2 Partnerships</span>
+              <span class="toggle-desc">Opposite seats share score (4 players only)</span>
+            </div>
+            <input id="rule-team-mode" type="checkbox" />
+          </label>
+
+          <label class="rule-toggle">
+            <div>
+              <span class="toggle-title">Highest Double Opens</span>
+              <span class="toggle-desc">Round 1 starts with the highest double in hand</span>
+            </div>
+            <input id="rule-highest-double" type="checkbox" checked />
+          </label>
+
+          <label class="rule-toggle">
+            <div>
+              <span class="toggle-title">10 to Get On Board</span>
+              <span class="toggle-desc">Your first score must be 10+ (a 5 won't count at 0)</span>
+            </div>
+            <input id="rule-min-first-ten" type="checkbox" />
+          </label>
+
+          <label class="rule-toggle">
+            <div>
+              <span class="toggle-title">Loser Rotates Out (Got Next)</span>
+              <span class="toggle-desc">Lowest scorer (or losing team) steps out for waiting watchers</span>
+            </div>
+            <input id="rule-rotate-low" type="checkbox" checked />
+          </label>
+
+          <div class="lobby-start-wrap">
+            <button id="btn-start-game" class="btn btn-primary btn-lg btn-block" type="button">
+              Start Match
+            </button>
+            <p id="lobby-wait-note" class="wait-note"></p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ACTIVE GAME TABLE SCREEN -->
+    <main id="screen-game" class="screen screen-game">
+      <header class="game-top-bar">
+        <div class="top-bar-left">
+          <button id="btn-game-leave" class="btn-icon-text compact" type="button" title="Leave table">←</button>
+          <div class="room-chip compact" id="btn-copy-code-game" role="button" tabindex="0" title="Click to copy invite link">
+            <span id="game-room-code" class="room-chip-code">----</span>
+          </div>
+          <div class="meta-pill">
+            <span>Round</span> <strong id="hud-round">1</strong>
+          </div>
+          <div class="meta-pill">
+            <span>Goal</span> <strong id="hud-target">150</strong>
+          </div>
+          <div id="hud-min-ten" class="meta-pill hidden" title="First score must be 10 or more">
+            <span>Open</span> <strong>10+</strong>
+          </div>
+          <div id="hud-team-scoreboard" class="team-score-pill hidden">
+            <span class="team-a">A <strong id="hud-team-a">0</strong></span>
+            <span class="team-sep">·</span>
+            <span class="team-b">B <strong id="hud-team-b">0</strong></span>
+          </div>
+          <div id="hud-waitlist" class="meta-pill hidden" title="Spectators waiting to play next game">
+            <span>Next</span> <strong id="hud-waitlist-text">—</strong>
+          </div>
+        </div>
+
+        <div class="top-bar-right">
+          <button id="btn-mic-toggle-game" class="btn-icon-pill compact" type="button" title="Toggle microphone voice chat">Mic: Off</button>
+          <button id="btn-toggle-hints" class="btn-icon-pill compact" type="button" title="Toggle move and score hints">Hints: On</button>
+          <button id="btn-toggle-pips" class="btn-icon-pill compact" type="button" title="Switch pip colors">Pips: Color</button>
+          <button id="btn-toggle-history" class="btn-icon-pill compact" type="button" title="Show move log">Log</button>
+          <button id="btn-game-rules" class="btn-icon-pill compact" type="button" title="Scoring rules">?</button>
+          <button id="btn-sound-toggle-game" class="btn-icon-pill compact" type="button" aria-label="Toggle sound">♪</button>
+        </div>
+      </header>
+
+      <!-- Main Table Area -->
+      <div class="table-arena">
+        <!-- Opponent Seats (positioned around edges) -->
+        <div id="seat-north" class="opponent-seat seat-north empty"></div>
+        <div id="seat-west" class="opponent-seat seat-west empty"></div>
+        <div id="seat-east" class="opponent-seat seat-east empty"></div>
+
+        <!-- Live Open-End Sum Plaque -->
+        <div id="ends-readout" class="ends-readout" aria-live="polite">
+          <span class="ends-label">ENDS</span>
+          <span id="ends-formula" class="ends-formula">—</span>
+          <span id="ends-sum" class="ends-sum">0</span>
+        </div>
+
+        <!-- Central Board Viewport -->
+        <div id="board-viewport" class="board-viewport">
+          <div id="board-stage" class="board-stage">
+            <div id="board-tiles-layer" class="board-tiles-layer"></div>
+            <div id="board-slots-layer" class="board-slots-layer"></div>
+          </div>
+          <div id="board-empty-prompt" class="board-empty-prompt">
+            Waiting for the opening tile…
+          </div>
+        </div>
+
+        <!-- Floating Celebratory Score Burst -->
+        <div id="score-burst-layer" class="score-burst-layer" aria-hidden="true"></div>
+
+        <!-- Live Action Ticker Toast -->
+        <div id="action-banner" class="action-banner" aria-live="polite"></div>
+
+        <!-- Collapsible Move History Drawer -->
+        <aside id="history-drawer" class="history-drawer" aria-label="Move log">
+          <div class="history-head">
+            <span>Table Log</span>
+            <button id="btn-close-history" class="btn-close-sm" type="button" aria-label="Close log">×</button>
+          </div>
+          <ul id="history-list" class="history-list"></ul>
+        </aside>
+      </div>
+
+      <!-- Bottom Player Dock (Your Seat + Rack + Controls) -->
+      <footer id="player-dock" class="player-dock">
+        <div class="dock-left">
+          <div id="self-plaque" class="self-plaque">
+            <div class="self-avatar" id="self-avatar">P</div>
+            <div class="self-meta">
+              <div class="self-name-row">
+                <span id="self-name" class="self-name">You</span>
+                <span id="self-team-tag" class="team-tag hidden"></span>
+              </div>
+              <div class="self-score-row">
+                <strong id="self-score" class="self-score">0</strong>
+                <span id="self-turn-pill" class="turn-pill">Waiting</span>
+              </div>
+            </div>
+          </div>
+          <div class="boneyard-chip" title="Remaining tiles in the boneyard">
+            <span class="boneyard-stack" aria-hidden="true"></span>
+            <div class="boneyard-info">
+              <strong id="boneyard-count">0</strong>
+              <span>Boneyard</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rack-wrap">
+          <div id="rack-hint" class="rack-hint"></div>
+          <div id="player-hand" class="player-hand" role="listbox" aria-label="Your domino hand">
+            <!-- Populated by app.js -->
+          </div>
+        </div>
+
+        <div class="dock-right">
+          <button id="btn-draw-tile" class="btn btn-secondary dock-action hidden" type="button">
+            Draw Tile
+          </button>
+          <button id="btn-pass-turn" class="btn btn-danger-soft dock-action hidden" type="button">
+            Pass Turn
+          </button>
+          <div class="emote-bar" role="group" aria-label="Quick reactions">
+            <button class="emote-btn" data-emote="Nice!" type="button">Nice!</button>
+            <button class="emote-btn" data-emote="Fives!" type="button">Fives!</button>
+            <button class="emote-btn" data-emote="Ooh +5!" type="button">+5!</button>
+            <button class="emote-btn" data-emote="GG!" type="button">GG!</button>
+          </div>
+        </div>
+      </footer>
+
+      <!-- Spectator Live Watch & Got Next Dock -->
+      <footer id="spectator-dock" class="spectator-dock hidden">
+        <div class="spectator-info">
+          <div class="spectator-badge-row">
+            <span class="watch-pill">Watching Live</span>
+            <span id="spectator-count-label" class="spectator-sub">Hands hidden until round end</span>
+          </div>
+          <div id="spectator-waitlist-chips" class="waitlist-chips"></div>
+        </div>
+        <div class="spectator-actions">
+          <button id="btn-game-waitlist" class="btn btn-primary" type="button">I Got Next</button>
+          <div class="emote-bar" role="group" aria-label="Quick reactions">
+            <button class="emote-btn" data-emote="Nice!" type="button">Nice!</button>
+            <button class="emote-btn" data-emote="Fives!" type="button">Fives!</button>
+            <button class="emote-btn" data-emote="GG!" type="button">GG!</button>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <!-- GLOBAL TOAST -->
+    <div id="toast-container" class="toast-container" aria-live="assertive"></div>
+
+    <!-- RULES MODAL -->
+    <div id="modal-rules" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+      <div class="modal-card rules-modal">
+        <div class="modal-head">
+          <h2 id="rules-title">How to Play All Fives</h2>
+          <button class="btn-close" data-close-modal="modal-rules" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="rules-body">
+          <div class="rule-block">
+            <h3>1. Score Multiples of 5</h3>
+            <p>After every play, add the pips on all <strong>open ends</strong> of the board. Whenever the total is a multiple of 5 (<code>5</code>, <code>10</code>, <code>15</code>, <code>20</code>, <code>25</code>…), you immediately score those points!</p>
+            <p style="margin-top: 6px; font-size: 0.85em; opacity: 0.9;"><em>Optional House Rule — 10 to Get On Board:</em> When enabled, a <strong>5</strong> doesn't count while your score (or team score) is <code>0</code>. Your first score must be <strong>10 or higher</strong>.</p>
+          </div>
+          <div class="rule-block">
+            <h3>2. Counting Doubles &amp; the Spinner</h3>
+            <ul>
+              <li>An exposed single tile counts its outer end only (e.g., <code>[6|4]</code> showing 4 counts <strong>4</strong>).</li>
+              <li>An exposed double sits crosswise and counts <strong>both halves</strong> (e.g., <code>[5|5]</code> counts <strong>10</strong>).</li>
+              <li>The <strong>first double played</strong> becomes the <strong>Spinner</strong>. Once both its left and right sides have tiles, its <strong>top and bottom arms open</strong>, creating up to 4 open ends!</li>
+              <li>Once a spinner has both left &amp; right tiles, its center no longer counts toward the sum—only the tips of its played arms count.</li>
+            </ul>
+          </div>
+          <div class="rule-block">
+            <h3>3. Drawing, Passing &amp; Winning a Round</h3>
+            <ul>
+              <li>If you cannot match any open end, <strong>draw from the boneyard</strong> until you find a playable tile (or it runs out), then pass.</li>
+              <li><strong>Domino!</strong> First player to empty their hand collects the total pips left in opponents’ hands, <strong>rounded to the nearest 5</strong> (e.g., 13 → 15, 12 → 10).</li>
+              <li><strong>Blocked Game:</strong> If everyone passes in a row, the lowest hand pip count wins the difference rounded to the nearest 5.</li>
+              <li>First player (or team) to reach the <strong>target score</strong> wins immediately!</li>
+            </ul>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-primary" data-close-modal="modal-rules" type="button">Got It</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROUND SUMMARY MODAL -->
+    <div id="modal-round" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="round-modal-title">
+      <div class="modal-card summary-modal">
+        <div class="summary-kicker" id="round-modal-kicker">ROUND COMPLETE</div>
+        <h2 id="round-modal-title">Player wins the round!</h2>
+        <p id="round-modal-subtitle" class="summary-subtitle"></p>
+        <div id="round-hands-list" class="round-hands-list"></div>
+        <div id="round-scores-bar" class="round-scores-bar"></div>
+        <div class="modal-foot spread">
+          <button id="btn-round-lobby" class="btn btn-ghost hidden" type="button">Back to Lobby</button>
+          <button id="btn-next-round" class="btn btn-primary btn-lg" type="button">Deal Next Round</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MATCH WINNER MODAL -->
+    <div id="modal-match" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="match-modal-title">
+      <div class="modal-card summary-modal victory-modal">
+        <div class="trophy-badge" aria-hidden="true">★</div>
+        <div class="summary-kicker">MATCH WINNER</div>
+        <h2 id="match-modal-title">Champion!</h2>
+        <p id="match-modal-subtitle" class="summary-subtitle"></p>
+        <div id="match-standings" class="standings-list"></div>
+        <p id="match-rotation-note" class="rotation-note hidden"></p>
+        <div class="modal-foot spread">
+          <button id="btn-match-lobby" class="btn btn-ghost" type="button">Table Lobby</button>
+          <button id="btn-rematch" class="btn btn-primary btn-lg" type="button">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
