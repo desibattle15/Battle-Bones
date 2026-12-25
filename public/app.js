@@ -381,8 +381,14 @@ function updatePipsModeUI() {
 
 function updateHintsUI() {
   document.body.classList.toggle('hints-off', !appState.hintsEnabled);
-  const btn = $('btn-toggle-hints');
-  if (btn) btn.textContent = appState.hintsEnabled ? 'Hints: On' : 'Hints: Off';
+  const label = appState.hintsEnabled ? 'Hints: On' : 'Hints: Off';
+  for (const id of ['btn-hints-toggle-lobby', 'btn-toggle-hints']) {
+    const btn = $(id);
+    if (!btn) continue;
+    btn.textContent = label;
+    btn.setAttribute('aria-pressed', String(appState.hintsEnabled));
+    btn.classList.toggle('hints-off-pill', !appState.hintsEnabled);
+  }
 }
 
 async function copyInviteLink() {
@@ -1526,8 +1532,8 @@ function initEvents() {
   $('btn-sound-toggle-lobby').addEventListener('click', toggleSound);
   $('btn-sound-toggle-game').addEventListener('click', toggleSound);
 
-  // Hints toggle
-  $('btn-toggle-hints').addEventListener('click', () => {
+  // Hints toggles (lobby + in-game)
+  const toggleHints = () => {
     appState.hintsEnabled = !appState.hintsEnabled;
     try {
       localStorage.setItem(STORAGE_HINTS_KEY, appState.hintsEnabled ? 'on' : 'off');
@@ -1540,7 +1546,9 @@ function initEvents() {
       renderPlayerDock(appState.game);
       renderBoard(appState.game);
     }
-  });
+  };
+  $('btn-hints-toggle-lobby').addEventListener('click', toggleHints);
+  $('btn-toggle-hints').addEventListener('click', toggleHints);
 
   // Pip color toggle
   $('btn-toggle-pips').addEventListener('click', () => {

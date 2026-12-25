@@ -1935,22 +1935,28 @@ body:not(.ebony-pips) .pip-val-6 .pip { background: var(--pip-6); }
     padding: 12px;
   }
 
+  .top-bar,
   .game-top-bar {
     flex-wrap: wrap;
     padding: 6px 8px;
     gap: 6px;
   }
 
-  .top-bar-left,
-  .top-bar-right {
+  .top-bar-left {
     max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
     gap: 5px;
   }
 
-  .top-bar-left::-webkit-scrollbar,
-  .top-bar-right::-webkit-scrollbar {
+  .top-bar-right {
+    max-width: 100%;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 5px;
+  }
+
+  .top-bar-left::-webkit-scrollbar {
     display: none;
   }
 
@@ -2099,7 +2105,8 @@ body:not(.ebony-pips) .pip-val-6 .pip { background: var(--pip-6); }
   .screen-game { padding: 4px; }
   .wood-rail-frame { border-width: 5px; }
   .top-bar-right { gap: 4px; }
-  .top-bar-right .btn-icon-pill.compact { padding: 4px 7px; font-size: 0.7rem; }
+  .top-bar-right .btn-icon-pill,
+  .top-bar-right .btn-icon-pill.compact { padding: 4px 7px; font-size: 0.69rem; }
   .parlor-card { padding: 26px 20px 20px; }
   .brand-header h1 { font-size: 2.1rem; }
   .domino-tile.size-hand.orient-vertical { width: 42px; height: 82px; }
@@ -2108,6 +2115,13 @@ body:not(.ebony-pips) .pip-val-6 .pip { background: var(--pip-6); }
   .self-avatar { width: 30px; height: 30px; font-size: 0.95rem; }
   .boneyard-chip { padding: 6px 9px; }
   .emote-bar { display: none; }
+}
+
+.btn-icon-pill.hints-off-pill {
+  background: rgba(18, 28, 22, 0.55);
+  border-style: dashed;
+  border-color: rgba(242, 224, 174, 0.28);
+  color: var(--text-dim);
 }
 
 /* ================= VOICE CHAT / MIC ================= */
